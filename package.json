@@ -18,5 +18,9 @@
   },
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "dependencies": {
+    "@mistralai/mistralai": "^1.9.18",
+    "zod": "^4.1.5"
+  }
 }
