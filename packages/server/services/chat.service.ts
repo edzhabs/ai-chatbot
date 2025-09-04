@@ -25,7 +25,7 @@ export const chatService = {
       history.push({ role: 'user', content: prompt });
 
       const response = await client.chat.complete({
-         model: 'mistral-small-latest',
+         model: 'mistral-large-latest',
          temperature: 0.2,
          maxTokens: 100,
          stop: ['\n', '.'],
