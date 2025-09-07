@@ -1,7 +1,7 @@
-import { Mistral } from '@mistralai/mistralai';
+import { GoogleGenAI } from '@google/genai';
 import { conversationRepository } from '../repositories/conversation.repository';
 
-const client = new Mistral({ apiKey: process.env.MISTRAL_API_KEY });
+const client = new GoogleGenAI({});
 
 type ChatResponse = {
    id: string;
@@ -13,29 +13,46 @@ export const chatService = {
       prompt: string,
       conversationId: string
    ): Promise<ChatResponse> {
-      if (!conversationRepository.hasConversation(conversationId)) {
-         conversationRepository.setConversation(
-            conversationId,
-            'system',
-            'You are a helpful assistant.'
-         );
+      let currentConversationId = conversationId;
+
+      if (!currentConversationId) {
+         currentConversationId = crypto.randomUUID();
+         conversationRepository.setConversation(currentConversationId, []);
       }
 
-      const history = conversationRepository.getConversation(conversationId)!;
-      history.push({ role: 'user', content: prompt });
+      const history =
+         conversationRepository.getConversation(currentConversationId) || [];
 
-      const response = await client.chat.complete({
-         model: 'mistral-large-latest',
-         temperature: 0.2,
-         maxTokens: 100,
-         stop: ['\n', '.'],
-         messages: history,
-      });
+      history.push({ role: 'user', parts: [{ text: prompt }] });
 
-      const respMessage = response.choices[0]?.message.content as string;
+      try {
+         const response = await client.models.generateContent({
+            model: 'gemini-2.5-flash-lite',
+            contents: history,
+            config: {
+               temperature: 0.2,
+            },
+         });
 
-      history.push({ role: 'assistant', content: respMessage });
+         const candidate = response.candidates?.[0];
+         let respMessage = '';
 
-      return { id: response.id, message: respMessage };
+         if (response.text) {
+            respMessage = response.text!;
+         } else if (candidate && candidate.content?.parts?.[0]?.text) {
+            respMessage = candidate.content.parts[0].text;
+         }
+
+         history.push({ role: 'model', parts: [{ text: respMessage }] });
+         conversationRepository.setConversation(currentConversationId, history);
+
+         return { id: currentConversationId, message: respMessage };
+      } catch (error) {
+         console.error('Error generating content:', error);
+         return {
+            id: currentConversationId,
+            message: 'I am sorry, but something went wrong. Please try again.',
+         };
+      }
    },
 };

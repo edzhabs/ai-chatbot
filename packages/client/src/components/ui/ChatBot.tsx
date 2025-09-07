@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { Button } from './button';
 import { FaArrowUp } from 'react-icons/fa';
@@ -20,21 +20,26 @@ type Message = {
 
 const ChatBot = () => {
    const conversationId = useRef(crypto.randomUUID());
+   const formRef = useRef<HTMLFormElement | null>(null);
    const [messages, setMessages] = useState<Message[]>([]);
    const [isBotTyping, setIsBotTyping] = useState(false);
    const { register, handleSubmit, formState, reset } = useForm<FormData>();
 
+   useEffect(() => {
+      formRef.current?.scrollIntoView({ behavior: 'smooth' });
+   }, [messages]);
+
    const onSubmit = async ({ prompt }: FormData) => {
+      setIsBotTyping(true);
       setMessages((prev) => [...prev, { role: 'user', content: prompt }]);
       reset();
-      setIsBotTyping(true);
       const { data } = await axios.post<ChatResponse>('/api/chat', {
          prompt,
          conversationId: conversationId.current,
       });
       console.log(data.message);
-      setIsBotTyping(false);
       setMessages((prev) => [...prev, { role: 'bot', content: data.message }]);
+      setIsBotTyping(false);
    };
 
    const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -70,6 +75,7 @@ const ChatBot = () => {
          <form
             onSubmit={handleSubmit(onSubmit)}
             onKeyDown={onKeyDown}
+            ref={formRef}
             className="flex flex-col items-end gap-2 border-2 p-4 rounded-3xl"
          >
             <textarea

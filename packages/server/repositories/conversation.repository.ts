@@ -1,22 +1,18 @@
 interface IMessage {
-   role: 'system' | 'user' | 'assistant';
-   content: string;
+   role: 'user' | 'model';
+   parts: { text: string }[];
 }
 
 const conversations = new Map<string, IMessage[]>();
 
 export const conversationRepository = {
-   getConversation(conversationId: string) {
+   getConversation(conversationId: string): IMessage[] | undefined {
       return conversations.get(conversationId);
    },
-   hasConversation(conversationId: string) {
+   hasConversation(conversationId: string): boolean {
       return conversations.has(conversationId);
    },
-   setConversation(
-      conversationId: string,
-      role: 'system' | 'user' | 'assistant',
-      content: string
-   ) {
-      conversations.set(conversationId, [{ role, content }]);
+   setConversation(conversationId: string, conversation: IMessage[]): void {
+      conversations.set(conversationId, conversation);
    },
 };
