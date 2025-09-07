@@ -23,6 +23,7 @@ const ChatBot = () => {
    const lastMessageRef = useRef<HTMLDivElement | null>(null);
    const [messages, setMessages] = useState<Message[]>([]);
    const [isBotTyping, setIsBotTyping] = useState(false);
+   const [error, setError] = useState('');
    const { register, handleSubmit, formState, reset } = useForm<FormData>();
 
    useEffect(() => {
@@ -30,16 +31,26 @@ const ChatBot = () => {
    }, [messages]);
 
    const onSubmit = async ({ prompt }: FormData) => {
-      setIsBotTyping(true);
-      setMessages((prev) => [...prev, { role: 'user', content: prompt }]);
-      reset({ prompt: '' });
-      const { data } = await axios.post<ChatResponse>('/api/chat', {
-         prompt,
-         conversationId: conversationId.current,
-      });
-      console.log(data.message);
-      setMessages((prev) => [...prev, { role: 'bot', content: data.message }]);
-      setIsBotTyping(false);
+      try {
+         setIsBotTyping(true);
+         setMessages((prev) => [...prev, { role: 'user', content: prompt }]);
+         setError('');
+         reset({ prompt: '' });
+         const { data } = await axios.post<ChatResponse>('/api/chat', {
+            prompt,
+            conversationId: conversationId.current,
+         });
+         console.log(data.message);
+         setMessages((prev) => [
+            ...prev,
+            { role: 'bot', content: data.message },
+         ]);
+      } catch (error) {
+         console.error(error);
+         setError('Something went wrong, try again!');
+      } finally {
+         setIsBotTyping(false);
+      }
    };
 
    const onKeyDown = (e: KeyboardEvent<HTMLFormElement>) => {
@@ -73,6 +84,7 @@ const ChatBot = () => {
                   <ReactMarkdown>{message.content}</ReactMarkdown>
                </div>
             ))}
+            {error && <p className="text-red-500">{error}</p>}
             {isBotTyping && (
                <div className="flex self-start gap-1 px-3 py-3 bg-gray-200 rounded-xl">
                   <div className="w-2 h-2 rounded-full bg-gray-800 animate-pulse"></div>
