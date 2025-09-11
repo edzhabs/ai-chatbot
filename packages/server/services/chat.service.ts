@@ -1,7 +1,16 @@
+import fs from 'fs';
+import path from 'path';
 import { GoogleGenAI } from '@google/genai';
 import { conversationRepository } from '../repositories/conversation.repository';
+import template from '../prompts/chatbot.txt';
 
 const client = new GoogleGenAI({});
+
+const parkInfo = fs.readFileSync(
+   path.join(__dirname, '..', 'prompts', 'WonderWorld.md'),
+   'utf-8'
+);
+const instructions = template.replace('{{parkInfo}}', parkInfo);
 
 type ChatResponse = {
    id: string;
@@ -17,7 +26,9 @@ export const chatService = {
 
       if (!currentConversationId) {
          currentConversationId = crypto.randomUUID();
-         conversationRepository.setConversation(currentConversationId, []);
+         conversationRepository.setConversation(currentConversationId, [
+            { role: 'user', parts: [{ text: instructions }] },
+         ]);
       }
 
       const history =
@@ -25,10 +36,16 @@ export const chatService = {
 
       history.push({ role: 'user', parts: [{ text: prompt }] });
 
+      const contents = [
+         { role: 'user', parts: [{ text: instructions }] },
+         ...history,
+         { role: 'user', parts: [{ text: prompt }] },
+      ];
+
       try {
          const response = await client.models.generateContent({
             model: 'gemini-2.5-flash-lite',
-            contents: history,
+            contents,
             config: {
                temperature: 0.2,
             },
